@@ -49,11 +49,20 @@ defmodule Publisher do
       )
       |> Finch.request(WeatherTrackerClient)
 
-    Logger.debug("Server response: #{inspect(result)}")
+    Logger.warning("Publisher.publish: Server response: #{inspect(result)} measurements: #{inspect(state.measurements)}")
+
+    # Send measurements to WebDashboard if it's running
+    send_to_web_dashboard(state.measurements)
 
     schedule_next_publish(state.interval)
 
     state
+  end
+
+  defp send_to_web_dashboard(measurements) do
+    if Process.whereis(WebDashboard) do
+      WebDashboard.update_measurements(measurements)
+    end
   end
 
   defp schedule_next_publish(interval) do
